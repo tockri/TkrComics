@@ -3,10 +3,13 @@ package tk.tkr.tkrcomics.book
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.graphics.drawable.AnimatedImageDrawable
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import java.io.Closeable
 import java.io.IOException
+import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentHashMap
 
 /** 開いている book。メソッドはファイルを読むため、メインスレッドから呼ばない。 */
@@ -22,8 +25,21 @@ class Book private constructor(private val archive: BookArchive) : Closeable {
     }
 
     /** [maxWidth] × [maxHeight] に収めて表示するのに十分な大きさで読む。読めなければ null。 */
-    fun loadPage(index: Int, maxWidth: Int, maxHeight: Int): Bitmap? {
-        val bytes = readPage(index) ?: return null
+    fun loadPage(index: Int, maxWidth: Int, maxHeight: Int): Bitmap? =
+        readPage(index)?.let { decodeBitmap(index, it, maxWidth, maxHeight) }
+
+    /** [loadPage] と同じ大きさで読む。GIFアニメは動く画像として読む。 */
+    fun loadPageImage(index: Int, maxWidth: Int, maxHeight: Int): PageImage {
+        val bytes = readPage(index) ?: return PageImage(index, null)
+        val animation = if (isGif(bytes)) decodeAnimation(bytes, maxWidth, maxHeight) else null
+        val bitmap = if (animation == null) decodeBitmap(index, bytes, maxWidth, maxHeight) else null
+        animation?.let { wide[index] = it.intrinsicWidth > it.intrinsicHeight }
+        return PageImage(index, bitmap, animation)
+    }
+
+    override fun close() = archive.close()
+
+    private fun decodeBitmap(index: Int, bytes: ByteArray, maxWidth: Int, maxHeight: Int): Bitmap? {
         val bounds = readBounds(bytes)
         wide[index] = bounds.outWidth > bounds.outHeight
         val options = BitmapFactory.Options().apply {
@@ -32,7 +48,14 @@ class Book private constructor(private val archive: BookArchive) : Closeable {
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
     }
 
-    override fun close() = archive.close()
+    /** 動かない画像や、壊れた画像なら null。 */
+    private fun decodeAnimation(bytes: ByteArray, maxWidth: Int, maxHeight: Int): AnimatedImageDrawable? = try {
+        ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
+            decoder.setTargetSampleSize(sampleSize(info.size.width, info.size.height, maxWidth, maxHeight))
+        } as? AnimatedImageDrawable
+    } catch (_: IOException) {
+        null
+    }
 
     private fun readPage(index: Int): ByteArray? = try {
         archive.readPage(index)
@@ -62,6 +85,11 @@ class Book private constructor(private val archive: BookArchive) : Closeable {
         }
     }
 }
+
+private val GifHeader = "GIF8".toByteArray()
+
+private fun isGif(bytes: ByteArray) =
+    bytes.size > GifHeader.size && GifHeader.indices.all { bytes[it] == GifHeader[it] }
 
 /** 縮小しても表示する大きさを下回らない、最大の縮小率（2の累乗）。 */
 internal fun sampleSize(width: Int, height: Int, maxWidth: Int, maxHeight: Int): Int {

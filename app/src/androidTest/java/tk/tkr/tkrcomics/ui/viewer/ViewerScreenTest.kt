@@ -10,10 +10,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import tk.tkr.tkrcomics.book.PageImage
 
 class ViewerScreenTest {
     @get:Rule
@@ -56,6 +58,34 @@ class ViewerScreenTest {
         tapAt(0.21f)
         compose.onNodeWithText("4 / 9").assertDoesNotExist()
         assertEquals(2, events.size)
+    }
+
+    private fun swipe(from: Float, to: Float) = compose.onNodeWithTag(ViewerTags.VIEWER).performTouchInput {
+        swipe(Offset(width * from, height / 2f), Offset(width * to, height / 2f))
+    }
+
+    @Test
+    fun swipesTurnPages() {
+        show(reading(image(3), image(4)))
+        swipe(0.3f, 0.7f)
+        swipe(0.7f, 0.3f)
+        assertEquals(listOf("next", "previous"), events)
+        swipe(0.5f, 0.52f)
+        assertEquals(2, events.size)
+        compose.onNodeWithText("4 / 9").assertDoesNotExist()
+    }
+
+    @Test
+    fun swipesAreIgnoredWhileMenuIsOpen() {
+        show(reading(image(3), image(4)))
+        tapAt(0.5f)
+        swipe(0.3f, 0.7f)
+        swipe(0.7f, 0.3f)
+        assertEquals(emptyList<String>(), events)
+        compose.onNodeWithText("4 / 9").assertIsDisplayed()
+        tapAt(0.5f)
+        swipe(0.3f, 0.7f)
+        assertEquals(listOf("next"), events)
     }
 
     @Test

@@ -39,6 +39,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -133,7 +134,7 @@ private fun Shelf(state: ShelfState.Loaded, actions: ShelfActions, modifier: Mod
 @Composable
 private fun Sidebar(folders: List<Folder>, onOpenFolder: (Folder) -> Unit, modifier: Modifier = Modifier) {
     LazyColumn(
-        modifier = modifier.width(260.dp).fillMaxHeight().testTag(ShelfTags.SIDEBAR),
+        modifier = modifier.width(156.dp).fillMaxHeight().testTag(ShelfTags.SIDEBAR),
         contentPadding = PaddingValues(8.dp),
     ) {
         items(folders, key = { it.id }) { folder ->
@@ -161,7 +162,7 @@ private fun Books(
         return
     }
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 150.dp),
+        columns = GridCells.Adaptive(minSize = 112.dp),
         modifier = modifier.fillMaxSize(),
         state = rememberLazyGridState(),
         contentPadding = PaddingValues(16.dp),
@@ -205,7 +206,14 @@ private fun BookTile(
                 if (done.bitmap == null) {
                     Icon(painterResource(R.drawable.ic_book_unavailable), contentDescription = null)
                 } else {
-                    Image(done.bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize())
+                    val isWide = done.bitmap.width > done.bitmap.height
+                    Image(
+                        bitmap = done.bitmap.asImageBitmap(),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        // 横長の画像は、左右を切って高さいっぱいに表示する
+                        contentScale = if (isWide) ContentScale.Crop else ContentScale.Fit,
+                    )
                 }
             }
         }

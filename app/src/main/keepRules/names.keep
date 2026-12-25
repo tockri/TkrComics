@@ -1,0 +1,3 @@
+# 一部のパッケージだけを最適化しているときに名前を短くすると、kotlin.collections の
+# クラスが別のパッケージに分かれ、起動時に IllegalAccessError で落ちる
+-dontobfuscate

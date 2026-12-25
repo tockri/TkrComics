@@ -1,7 +1,6 @@
 package tk.tkr.tkrcomics.ui.viewer
 
 import android.app.Application
-import android.graphics.Bitmap
 import android.util.LruCache
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,12 +16,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import tk.tkr.tkrcomics.book.Book
+import tk.tkr.tkrcomics.book.PageImage
 import tk.tkr.tkrcomics.library.BookFile
 import tk.tkr.tkrcomics.settings.SettingsStore
 import java.io.IOException
-
-/** 読み込んだページ。[bitmap] が null なら、画像が壊れている。 */
-data class PageImage(val index: Int, val bitmap: Bitmap?)
 
 sealed interface ViewerState {
     val title: String
@@ -161,7 +158,7 @@ class ViewerViewModel @JvmOverloads constructor(
         val count = withContext(io) { layout.countAt(page) }
         return (page until page + count).map { index ->
             images.get(index) ?: withContext(io) {
-                PageImage(index, book.loadPage(index, size.width, size.height))
+                book.loadPageImage(index, size.width, size.height)
             }.also { images.put(index, it) }
         }
     }

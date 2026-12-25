@@ -4,6 +4,7 @@ import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +57,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import tk.tkr.tkrcomics.R
+import tk.tkr.tkrcomics.book.PageImage
 import kotlin.math.roundToInt
 
 object ViewerTags {
@@ -63,6 +66,9 @@ object ViewerTags {
 
 /** 左右の端でページを送る領域の、画面幅に対する割合。 */
 private const val EDGE = 0.2f
+
+/** ページを送るのに必要な、スワイプの長さ。 */
+private val SwipeDistance = 48.dp
 
 /** ビューアの操作。 */
 data class ViewerActions(
@@ -78,8 +84,8 @@ data class ViewerActions(
 fun ViewerScreen(state: ViewerState, actions: ViewerActions, modifier: Modifier = Modifier) {
     var menuVisible by rememberSaveable { mutableStateOf(false) }
     val currentActions by rememberUpdatedState(actions)
-    FullScreenEffect()
-    BackHandler { if (menuVisible) menuVisible = false else actions.close() }
+    FullScreenEffect(backGestureEnabled = menuVisible)
+    BackHandler(onBack = actions.close)
     Box(
         modifier
             .fillMaxSize()
@@ -94,7 +100,12 @@ fun ViewerScreen(state: ViewerState, actions: ViewerActions, modifier: Modifier 
                         else -> menuVisible = !menuVisible
                     }
                 }
-            },
+            }
+            .pageSwipe(
+                // メニューの表示中も検出は続ける。やめると、スワイプがタップとして扱われる
+                onNext = { if (!menuVisible) currentActions.next() },
+                onPrevious = { if (!menuVisible) currentActions.previous() },
+            ),
     ) {
         when (state) {
             is ViewerState.Loading -> Unit
@@ -114,16 +125,44 @@ fun ViewerScreen(state: ViewerState, actions: ViewerActions, modifier: Modifier 
     }
 }
 
-/** ビューアを表示している間だけ、システムのバーを隠す。 */
+/** 右から左へ読むので、右へのスワイプで次のページを引き出す。 */
+private fun Modifier.pageSwipe(onNext: () -> Unit, onPrevious: () -> Unit) = pointerInput(Unit) {
+    var distance = 0f
+    detectHorizontalDragGestures(
+        onDragStart = { distance = 0f },
+        onDragEnd = {
+            when {
+                distance >= SwipeDistance.toPx() -> onNext()
+                distance <= -SwipeDistance.toPx() -> onPrevious()
+            }
+        },
+    ) { change, amount ->
+        change.consume()
+        distance += amount
+    }
+}
+
+/**
+ * ビューアを表示している間だけ、システムのバーを隠す。
+ *
+ * [backGestureEnabled] なら、バーを隠したままでも画面の端からのスワイプで「戻る」ができる。
+ */
 @Composable
-private fun FullScreenEffect() {
+private fun FullScreenEffect(backGestureEnabled: Boolean) {
     val view = LocalView.current
     DisposableEffect(view) {
         val window = (view.context as? Activity)?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller?.hide(WindowInsetsCompat.Type.systemBars())
         onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
+    }
+    LaunchedEffect(view, backGestureEnabled) {
+        val window = (view.context as? Activity)?.window ?: return@LaunchedEffect
+        WindowCompat.getInsetsController(window, view).systemBarsBehavior = if (backGestureEnabled) {
+            WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+        } else {
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
     }
 }
 
@@ -146,14 +185,22 @@ private fun Spread(pages: List<PageImage>, modifier: Modifier = Modifier) {
 
 @Composable
 private fun Page(page: PageImage, alignment: Alignment, modifier: Modifier = Modifier) {
-    if (page.bitmap == null) {
+    val label = stringResource(R.string.viewer_page, page.index + 1)
+    if (page.animation != null) {
+        Image(
+            painter = remember(page) { AnimationPainter(page.animation) },
+            contentDescription = label,
+            modifier = modifier.fillMaxHeight(),
+            alignment = alignment,
+        )
+    } else if (page.bitmap == null) {
         Box(modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.viewer_page_unavailable, page.index + 1), color = Color.White)
         }
     } else {
         Image(
             bitmap = remember(page) { page.bitmap.asImageBitmap() },
-            contentDescription = stringResource(R.string.viewer_page, page.index + 1),
+            contentDescription = label,
             modifier = modifier.fillMaxHeight(),
             alignment = alignment,
             filterQuality = FilterQuality.Medium,
