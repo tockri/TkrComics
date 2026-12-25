@@ -11,6 +11,9 @@
     <string name="settings_root_none">未設定</string>
     <string name="settings_root_change">変更</string>
     <string name="settings_root_help">SDカードの直下は選べないことがあります。その場合は、SDカードの中のフォルダを選んでください</string>
+    <string name="settings_order">本棚の並び順</string>
+    <string name="settings_order_name">ファイル名（昇順）</string>
+    <string name="settings_order_modified">更新日時（新しい順）</string>
     <string name="settings_volume_sd">SDカード/%1$s</string>
     <string name="settings_volume_internal">内部ストレージ/%1$s</string>
     <string name="viewer_unavailable">このbookは開けません。ファイルが壊れているか、画像が入っていません</string>

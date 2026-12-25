@@ -16,7 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import tk.tkr.tkrcomics.library.BookOrder
 import tk.tkr.tkrcomics.settings.SettingsStore
+import tk.tkr.tkrcomics.ui.settings.SettingsActions
 import tk.tkr.tkrcomics.ui.settings.SettingsScreen
 import tk.tkr.tkrcomics.ui.shelf.ShelfActions
 import tk.tkr.tkrcomics.ui.shelf.ShelfScreen
@@ -83,13 +85,30 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Settings(onBack: () -> Unit) {
         var root by remember { mutableStateOf(settings.root) }
+        var bookOrder by remember { mutableStateOf(settings.bookOrder) }
         val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { selected ->
             if (selected != null) {
                 changeRoot(selected)
                 root = selected
             }
         }
-        SettingsScreen(root = root, onChangeRoot = { picker.launch(root) }, onBack = onBack)
+        SettingsScreen(
+            root = root,
+            bookOrder = bookOrder,
+            actions = SettingsActions(
+                changeRoot = { picker.launch(root) },
+                changeBookOrder = {
+                    changeBookOrder(it)
+                    bookOrder = it
+                },
+                back = onBack,
+            ),
+        )
+    }
+
+    private fun changeBookOrder(selected: BookOrder) {
+        settings.bookOrder = selected
+        shelf.refresh()
     }
 
     private fun changeRoot(selected: Uri) {

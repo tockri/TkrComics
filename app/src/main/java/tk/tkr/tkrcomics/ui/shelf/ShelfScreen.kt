@@ -124,8 +124,8 @@ private fun Shelf(state: ShelfState.Loaded, actions: ShelfActions, modifier: Mod
             Sidebar(state.folders, actions.openFolder)
             VerticalDivider()
         }
-        // ディレクトリを移動したら、先頭から表示する
-        key(state.current.id) {
+        // ディレクトリを移動するか並び順を変えたら、先頭から表示する
+        key(state.current.id, state.order) {
             Books(state.books, actions.openBook, actions.loadThumbnail, Modifier.weight(1f))
         }
     }
@@ -139,7 +139,14 @@ private fun Sidebar(folders: List<Folder>, onOpenFolder: (Folder) -> Unit, modif
     ) {
         items(folders, key = { it.id }) { folder ->
             NavigationDrawerItem(
-                label = { Text(folder.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                label = {
+                    Text(
+                        text = folder.name,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 icon = { Icon(painterResource(R.drawable.ic_folder), contentDescription = null) },
                 selected = false,
                 onClick = { onOpenFolder(folder) },
@@ -219,7 +226,7 @@ private fun BookTile(
         }
         Text(
             text = book.title,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             minLines = 2,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

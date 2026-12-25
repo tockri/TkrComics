@@ -20,9 +20,9 @@ class LibraryRepository(private val resolver: ContentResolver) {
     @Throws(IOException::class)
     fun root(treeUri: Uri): Folder = folder(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
 
-    /** [folderId] の直下にある book とサブディレクトリ。開けなければ [IOException] を投げる。 */
+    /** [folderId] の直下にある book とサブディレクトリ。book は [order] の順に並べる。開けなければ [IOException] を投げる。 */
     @Throws(IOException::class)
-    fun list(treeUri: Uri, folderId: String): FolderContents {
+    fun list(treeUri: Uri, folderId: String, order: BookOrder): FolderContents {
         // なくなったディレクトリは空の一覧として返ることがあるため、先に確かめる
         folder(treeUri, folderId)
         val books = mutableListOf<BookFile>()
@@ -47,7 +47,7 @@ class LibraryRepository(private val resolver: ContentResolver) {
             }
         }
         return FolderContents(
-            books = books.sortedWith(compareBy(NaturalOrder) { it.title }),
+            books = books.sortedWith(order.comparator),
             folders = folders.sortedWith(compareBy(NaturalOrder) { it.name }),
         )
     }

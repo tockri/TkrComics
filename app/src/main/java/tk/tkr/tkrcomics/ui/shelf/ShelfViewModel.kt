@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tk.tkr.tkrcomics.book.ThumbnailStore
 import tk.tkr.tkrcomics.library.BookFile
+import tk.tkr.tkrcomics.library.BookOrder
 import tk.tkr.tkrcomics.library.Folder
 import tk.tkr.tkrcomics.library.LibraryRepository
 import tk.tkr.tkrcomics.settings.SettingsStore
@@ -30,7 +31,12 @@ sealed interface ShelfState {
     data object Unavailable : ShelfState
 
     /** [path] はルートから今のディレクトリまで。 */
-    data class Loaded(val path: List<Folder>, val books: List<BookFile>, val folders: List<Folder>) : ShelfState {
+    data class Loaded(
+        val path: List<Folder>,
+        val books: List<BookFile>,
+        val folders: List<Folder>,
+        val order: BookOrder = BookOrder.NAME,
+    ) : ShelfState {
         val current: Folder get() = path.last()
         val canGoUp: Boolean get() = path.size > 1
     }
@@ -80,8 +86,9 @@ class ShelfViewModel @JvmOverloads constructor(
 
     private fun load(root: Uri, folders: List<Folder>): ShelfState.Loaded? = try {
         val path = listOf(library.root(root)) + folders
-        val contents = library.list(root, path.last().id)
-        ShelfState.Loaded(path, contents.books, contents.folders)
+        val order = settings.bookOrder
+        val contents = library.list(root, path.last().id, order)
+        ShelfState.Loaded(path, contents.books, contents.folders, order)
     } catch (_: IOException) {
         null
     }
