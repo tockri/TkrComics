@@ -22,4 +22,4 @@ Android Tablet向けの漫画画像ビューア。
 ## 詳細ルール（`.claude/rules/`）
 
 - `issue-workflow.md`: issue.md の書き足し方・確認事項・コミット・アーカイブ（常に読込）
-
+- `testing.md`: テスト・detekt・Lint・エミュレータでの画面確認の手順（常に読込）

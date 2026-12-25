@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.detekt)
 }
 
 android {
@@ -36,7 +37,17 @@ android {
     }
 }
 
+detekt {
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    buildUponDefaultConfig = true
+    basePath.set(rootDir)
+    // debug と同じソースなので、release の重複した解析を省く
+    ignoredBuildTypes = listOf("release")
+}
+
 dependencies {
+    detektPlugins(libs.compose.rules.detekt)
+    detektPlugins(libs.detekt.rules.ktlint.wrapper)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
