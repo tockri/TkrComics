@@ -1,3 +1,24 @@
 <resources>
     <string name="app_name">Tkr Comics</string>
+    <string name="back">戻る</string>
+    <string name="shelf_up">上へ</string>
+    <string name="shelf_empty">このフォルダにはbookがありません</string>
+    <string name="shelf_no_root">漫画のzipファイルが入ったフォルダを、設定画面で選んでください</string>
+    <string name="shelf_unavailable">フォルダを開けません。SDカードが入っているか確認するか、設定画面でフォルダを選び直してください</string>
+    <string name="settings">設定</string>
+    <string name="settings_open">設定を開く</string>
+    <string name="settings_root">ルートディレクトリ</string>
+    <string name="settings_root_none">未設定</string>
+    <string name="settings_root_change">変更</string>
+    <string name="settings_root_help">SDカードの直下は選べないことがあります。その場合は、SDカードの中のフォルダを選んでください</string>
+    <string name="settings_volume_sd">SDカード/%1$s</string>
+    <string name="settings_volume_internal">内部ストレージ/%1$s</string>
+    <string name="viewer_unavailable">このbookは開けません。ファイルが壊れているか、画像が入っていません</string>
+    <string name="viewer_page_unavailable">%1$dページ目は表示できません</string>
+    <string name="viewer_page">%1$d ページ目</string>
+    <string name="viewer_position">%1$d / %2$d</string>
+    <string name="viewer_to_shelf">本棚に戻る</string>
+    <string name="viewer_slider">ページの移動</string>
+    <string name="viewer_shift_forward">1ページだけ進む</string>
+    <string name="viewer_shift_backward">1ページだけ戻る</string>
 </resources>
